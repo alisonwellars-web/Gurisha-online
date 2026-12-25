@@ -4,92 +4,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gurisha Online | Your Business. Your Link.</title>
+<title>Gurisha Online | Seller App</title>
 <style>
 * { box-sizing: border-box; }
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  color: #18352b;
-  background: #f7faf8;
+  background: #f5f8f6;
+  color: #173c2c;
 }
 header {
+  padding: 22px 7%;
   background: white;
-  padding: 18px 7%;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #e5eee8;
 }
-.logo { font-size: 25px; font-weight: bold; color: #15945e; }
-nav a {
-  text-decoration: none;
-  color: #294b3d;
-  margin-left: 20px;
-  font-size: 14px;
-}
+.logo { font-size: 25px; font-weight: bold; color: #16834b; }
 .hero {
-  background: #e8f6ee;
-  text-align: center;
-  padding: 75px 20px;
+  max-width: 1050px;
+  margin: 55px auto;
+  padding: 25px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 45px;
+  align-items: center;
 }
-.hero h1 { font-size: 42px; margin: 0 0 15px; }
-.hero p { color: #557064; font-size: 17px; }
-.search {
-  margin: 25px auto 0;
-  max-width: 520px;
-  display: flex;
+h1 { font-size: 43px; line-height: 1.15; }
+.green { color: #16834b; }
+p { color: #64756b; line-height: 1.7; }
+.panel {
   background: white;
-  padding: 7px;
+  padding: 30px;
+  border-radius: 18px;
+  box-shadow: 0 8px 35px #173c2c12;
+}
+select, input, button {
+  width: 100%;
+  padding: 14px;
+  margin: 9px 0;
   border-radius: 9px;
+  border: 1px solid #d9e4dc;
+  font-size: 15px;
 }
-.search input {
-  flex: 1;
-  border: 0;
-  padding: 12px;
-  outline: none;
-  min-width: 0;
-}
-.search button, .btn {
-  background: #15945e;
+button {
+  background: #16834b;
   color: white;
-  border: 0;
-  padding: 13px 20px;
-  border-radius: 6px;
+  border: none;
+  font-weight: bold;
   cursor: pointer;
-  text-decoration: none;
 }
-section { padding: 45px 7%; }
-.section-title { font-size: 25px; margin-bottom: 22px; }
-.categories {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(130px,1fr));
-  gap: 15px;
-}
-.category, .shop {
-  background: white;
-  padding: 22px;
-  border-radius: 12px;
-  border: 1px solid #e6eee8;
-}
-.category { text-align: center; font-weight: bold; }
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
-  gap: 20px;
-}
-.shop h3 { margin-top: 0; }
-.shop p { color: #64776d; }
+button:hover { background: #106b3c; }
 footer {
-  background: #173c2c;
-  color: white;
   text-align: center;
-  padding: 30px 15px;
+  padding: 25px;
+  color: #718078;
 }
-@media(max-width:600px) {
-  header { padding: 15px; }
-  nav a { margin-left: 8px; font-size: 12px; }
-  .hero h1 { font-size: 31px; }
+@media(max-width:700px) {
+  .hero { grid-template-columns: 1fr; margin: 20px auto; }
+  h1 { font-size: 34px; }
 }
 </style>
 </head>
@@ -97,50 +70,40 @@ footer {
 
 <header>
   <div class="logo">GURISHA ONLINE</div>
-  <nav>
-    <a href="#shops">Shops</a>
-    <a href="#categories">Categories</a>
-    <a href="mailto:info@gurisha.com">Contact</a>
-  </nav>
+  <span>Seller Platform</span>
 </header>
 
-<div class="hero">
-  <h1>Your Business. Your Link. Your Customers.</h1>
-  <p>Discover shops, products and services in one simple place.</p>
-  <div class="search">
-    <input type="text" placeholder="What are you looking for?">
-    <button onclick="alert('Search will be activated soon!')">Search</button>
-  </div>
-</div>
+<main class="hero">
+  <section>
+    <h1>Your shop, your customers, your transactions — <span class="green">all in your phone.</span></h1>
+    <p>Run your business from anywhere. Manage your products, receive customer orders, track payments and organize deliveries with ease.</p>
+    <p><strong>One shop. One simple platform. More opportunities.</strong></p>
+  </section>
 
-<section id="categories">
-  <h2 class="section-title">Explore Categories</h2>
-  <div class="categories">
-    <div class="category">Fashion</div>
-    <div class="category">Electronics</div>
-    <div class="category">Beauty</div>
-    <div class="category">Home & Living</div>
-    <div class="category">Food</div>
-    <div class="category">Digital Services</div>
-    <div class="category">Other Services</div>
-  </div>
-</section>
+  <section class="panel">
+    <h2>Welcome to Gurisha Online</h2>
+    <p>Start managing your shop today.</p>
 
-<section id="shops">
-  <h2 class="section-title">Explore Our Shops</h2>
-  <div class="shop-grid">
-    <div class="shop">
-      <h3>Hirwa Shop</h3>
-      <p>Fashion, accessories and other products.</p>
-      <a class="btn" href="/hirwa-shop/">Visit Shop</a>
-    </div>
-  </div>
-</section>
+    <label for="language">Choose your language</label>
+    <select id="language">
+      <option value="">Select language</option>
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+      <option value="rw">Kinyarwanda</option>
+      <option value="sw">Kiswahili</option>
+    </select>
+
+    <h3>Seller access</h3>
+    <input type="tel" placeholder="Enter your phone number" id="phone">
+    <button onclick="alert('Phone authentication will be connected in the next development stage.')">
+      Continue with phone number
+    </button>
+    <p style="font-size:12px">New seller? You will be able to register your shop here.</p>
+  </section>
+</main>
 
 <footer>
-  <h3>GURISHA ONLINE</h3>
-  <p>Your Business. Your Link. Your Customers.</p>
-  <p>© 2026 Gurisha Online. All rights reserved.</p>
+  © 2026 Gurisha Online. Your business, made simple.
 </footer>
 
 </body>
