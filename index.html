@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gurisha Online | Your Business. Your Link.</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: #18352b;
+  background: #f7faf8;
+}
+header {
+  background: white;
+  padding: 18px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e5eee8;
+}
+.logo { font-size: 25px; font-weight: bold; color: #15945e; }
+nav a {
+  text-decoration: none;
+  color: #294b3d;
+  margin-left: 20px;
+  font-size: 14px;
+}
+.hero {
+  background: #e8f6ee;
+  text-align: center;
+  padding: 75px 20px;
+}
+.hero h1 { font-size: 42px; margin: 0 0 15px; }
+.hero p { color: #557064; font-size: 17px; }
+.search {
+  margin: 25px auto 0;
+  max-width: 520px;
+  display: flex;
+  background: white;
+  padding: 7px;
+  border-radius: 9px;
+}
+.search input {
+  flex: 1;
+  border: 0;
+  padding: 12px;
+  outline: none;
+  min-width: 0;
+}
+.search button, .btn {
+  background: #15945e;
+  color: white;
+  border: 0;
+  padding: 13px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+}
+section { padding: 45px 7%; }
+.section-title { font-size: 25px; margin-bottom: 22px; }
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(130px,1fr));
+  gap: 15px;
+}
+.category, .shop {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #e6eee8;
+}
+.category { text-align: center; font-weight: bold; }
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+  gap: 20px;
+}
+.shop h3 { margin-top: 0; }
+.shop p { color: #64776d; }
+footer {
+  background: #173c2c;
+  color: white;
+  text-align: center;
+  padding: 30px 15px;
+}
+@media(max-width:600px) {
+  header { padding: 15px; }
+  nav a { margin-left: 8px; font-size: 12px; }
+  .hero h1 { font-size: 31px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GURISHA ONLINE</div>
+  <nav>
+    <a href="#shops">Shops</a>
+    <a href="#categories">Categories</a>
+    <a href="mailto:info@gurisha.com">Contact</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <h1>Your Business. Your Link. Your Customers.</h1>
+  <p>Discover shops, products and services in one simple place.</p>
+  <div class="search">
+    <input type="text" placeholder="What are you looking for?">
+    <button onclick="alert('Search will be activated soon!')">Search</button>
+  </div>
+</div>
+
+<section id="categories">
+  <h2 class="section-title">Explore Categories</h2>
+  <div class="categories">
+    <div class="category">Fashion</div>
+    <div class="category">Electronics</div>
+    <div class="category">Beauty</div>
+    <div class="category">Home & Living</div>
+    <div class="category">Food</div>
+    <div class="category">Digital Services</div>
+    <div class="category">Other Services</div>
+  </div>
+</section>
+
+<section id="shops">
+  <h2 class="section-title">Explore Our Shops</h2>
+  <div class="shop-grid">
+    <div class="shop">
+      <h3>Hirwa Shop</h3>
+      <p>Fashion, accessories and other products.</p>
+      <a class="btn" href="/hirwa-shop/">Visit Shop</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <h3>GURISHA ONLINE</h3>
+  <p>Your Business. Your Link. Your Customers.</p>
+  <p>© 2026 Gurisha Online. All rights reserved.</p>
+</footer>
+
+</body>
+</html>
