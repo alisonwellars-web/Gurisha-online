@@ -48,12 +48,93 @@
     const editProduct=p=>{const form=$('#product-form');form.classList.remove('hidden');$('#product-form-title').textContent=p?'Edit product':'Add product';for(const k of ['id','product_name','category','price','stock_quantity','description'])form.elements[k].value=p?.[k]??(k==='stock_quantity'?1:'');};
     $('#add-product').onclick=()=>editProduct(null);$('#cancel-product').onclick=()=>$('#product-form').classList.add('hidden');
     $('#product-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);let image_url=null;const file=f.get('photo');if(file?.size){const ext=(file.name.split('.').pop()||'jpg').toLowerCase();const path=`${shop.id}/${crypto.randomUUID()}.${ext}`;const up=await sb.storage.from('product-images').upload(path,file,{upsert:false,contentType:file.type});if(up.error){toast(up.error.message);return;}image_url=sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;}const record={shop_id:shop.id,product_name:f.get('product_name'),category:f.get('category')||null,price:Number(f.get('price')),stock_quantity:Number(f.get('stock_quantity')),description:f.get('description')||null,is_active:true,updated_at:new Date().toISOString()};if(image_url)record.image_url=image_url;const id=f.get('id');const result=id?await sb.from('products').update(record).eq('id',id).eq('shop_id',shop.id):await sb.from('products').insert(record);if(result.error){toast(result.error.message);return;}$('#product-form').classList.add('hidden');e.currentTarget.reset();toast('Product saved.');loadProducts();});
-    const loadOrders=async()=>{const {data,error}=await sb.from('orders').select('*,order_items(*),payments(*)').eq('shop_id',shop.id).order('created_at',{ascending:false}).limit(100);if(error){$('#seller-orders').innerHTML=`<p class="notice">${esc(error.message)}</p>`;return;}const rows=data||[];$('#stats').innerHTML=[['Products',products.length],['Orders',rows.length],['Awaiting payment',rows.filter(o=>o.status==='pending').length],['To deliver',rows.filter(o=>['confirmed','processing','ready','dispatched'].includes(o.status)).length]].map(([l,v])=>`<div class="stat"><span>${l}</span><b>${v}</b></div>`).join('');$('#seller-orders').innerHTML=rows.length?rows.map(o=>`<article class="order-card"><div class="order-top"><div><b>${esc(o.order_number)}</b><span>${new Date(o.created_at).toLocaleString()}</span></div><span class="status">${esc(o.status)}</span></div><p><b>${esc(o.customer_name)}</b> · ${esc(o.customer_phone)}<br>${esc(o.delivery_address||'No address')}</p><p class="order-total">${money(o.total_amount,shop.currency)} · ${esc((o.order_items||[]).map(i=>`${i.product_name} × ${i.quantity}`).join(', '))}</p>${(o.payments||[]).map(pay=>`<div class="payment-line"><span>Payment: ${esc(pay.payment_method)} · ${money(pay.amount,shop.currency)} · <b>${esc(pay.status)}</b></span>${pay.proof_url?`<button class="btn btn-light btn-small" data-proof="${esc(pay.proof_url)}">View proof</button>`:''}${pay.status==='pending'?`<button class="btn btn-small" data-verify="${pay.id}" data-order="${o.id}">Approve</button><button class="btn btn-light btn-small" data-reject="${pay.id}">Reject</button>`:''}</div>`).join('')}<div class="order-actions"><label class="inline-label">Order status<select data-status="${o.id}"><option ${o.status==='pending'?'selected':''}>pending</option><option ${o.status==='confirmed'?'selected':''}>confirmed</option><option ${o.status==='processing'?'selected':''}>processing</option><option ${o.status==='ready'?'selected':''}>ready</option><option ${o.status==='dispatched'?'selected':''}>dispatched</option><option ${o.status==='completed'?'selected':''}>completed</option><option ${o.status==='cancelled'?'selected':''}>cancelled</option></select></label><button class="btn btn-light btn-small" data-invoice="${o.id}">Print invoice</button></div></article>`).join(''):'<div class="empty">No orders received yet.</div>';
-      $$('[data-status]').forEach(s=>s.onchange=async()=>{const {error}=await sb.from('orders').update({status:s.value}).eq('id',s.dataset.status).eq('shop_id',shop.id);if(error)toast(error.message);else{toast('Order status updated.');loadOrders();}});
-      $$('[data-verify]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('payments').update({status:'verified',verified_at:new Date().toISOString()}).eq('id',b.dataset.verify);if(error)toast(error.message);else{await sb.from('orders').update({status:'confirmed'}).eq('id',b.dataset.order);toast('Payment verified.');loadOrders();}});
-      $$('[data-reject]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('payments').update({status:'rejected'}).eq('id',b.dataset.reject);if(error)toast(error.message);else{toast('Payment proof rejected.');loadOrders();}});
-      $$('[data-proof]').forEach(b=>b.onclick=async()=>{const {data,error}=await sb.storage.from('payment-proofs').createSignedUrl(b.dataset.proof,300);if(error)toast(error.message);else window.open(data.signedUrl,'_blank','noopener');});
-      $$('[data-invoice]').forEach(b=>b.onclick=()=>{const o=rows.find(x=>x.id===b.dataset.invoice);const w=window.open('','_blank');w.document.write(`<html><title>Invoice ${esc(o.order_number)}</title><style>body{font:16px Arial;padding:40px}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}</style><h1>${esc(shop.shop_name)}</h1><h2>Invoice / Order ${esc(o.order_number)}</h2><p>Customer: ${esc(o.customer_name)}<br>Phone: ${esc(o.customer_phone)}<br>Address: ${esc(o.delivery_address||'')}</p><table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>${(o.order_items||[]).map(i=>`<tr><td>${esc(i.product_name)}</td><td>${i.quantity}</td><td>${money(i.unit_price,shop.currency)}</td><td>${money(i.line_total,shop.currency)}</td></tr>`).join('')}</table><h2>Total: ${money(o.total_amount,shop.currency)}</h2><p>Payment status: ${(o.payments||[]).some(p=>p.status==='verified')?'Verified':'Not yet verified'}</p><script>window.print()<\/script></html>`);w.document.close();});
+    const loadOrders=async()=>{
+      const {data,error}=await sb.from('orders').select('*,order_items(*),payments(*)').eq('shop_id',shop.id).order('created_at',{ascending:false}).limit(100);
+      if(error){$('#seller-orders').innerHTML=`<p class="notice">${esc(error.message)}</p>`;return;}
+      const rows=data||[];
+      $('#stats').innerHTML=[
+        ['Products',products.length],
+        ['Orders',rows.length],
+        ['Awaiting confirmation',rows.filter(o=>o.status==='pending').length],
+        ['Payments to review',rows.filter(o=>(o.payments||[]).some(p=>p.status==='pending')).length]
+      ].map(([l,v])=>`<div class="stat"><span>${l}</span><b>${v}</b></div>`).join('');
+      $('#seller-orders').innerHTML=rows.length?rows.map(o=>{
+        const payments=o.payments||[];
+        const paid=payments.some(p=>p.status==='verified');
+        const pendingPayment=payments.some(p=>p.status==='pending');
+        const receiptNo=o.seller_receipt_number||'';
+        let stage='';
+        if(o.status==='pending') stage='<p class="notice">New order: check stock and confirm whether the item is available.</p>';
+        else if(o.status==='confirmed'&&!paid) stage='<p class="notice">Availability confirmed. Waiting for the customer to pay.</p>';
+        else if(pendingPayment) stage='<p class="notice">Payment proof received. Please review it below.</p>';
+        else if(paid) stage='<p class="notice">Payment verified. You can now prepare and fulfil this order.</p>';
+        return `<article class="order-card">
+          <div class="order-top"><div><b>${esc(o.order_number)}</b><span>${new Date(o.created_at).toLocaleString()}</span></div><span class="status">${esc(o.status)}</span></div>
+          <p><b>${esc(o.customer_name)}</b> · ${esc(o.customer_phone)}<br>${esc(o.delivery_address||'No address')}</p>
+          <p class="order-total">${money(o.total_amount,shop.currency)} · ${esc((o.order_items||[]).map(i=>`${i.product_name} × ${i.quantity}`).join(', '))}</p>
+          ${stage}
+          ${o.status==='pending'?`<div class="order-actions"><button class="btn btn-small" data-confirm-availability="${o.id}">Confirm availability</button><button class="btn btn-light btn-small" data-decline-order="${o.id}">Decline order</button></div>`:''}
+          ${payments.map(pay=>`<div class="payment-line"><span>Payment: ${esc(pay.payment_method)} · ${money(pay.amount,shop.currency)} · <b>${esc(pay.status)}</b></span>${pay.proof_url?`<button class="btn btn-light btn-small" data-proof="${esc(pay.proof_url)}">View proof</button>`:''}${pay.status==='pending'?`<button class="btn btn-small" data-verify="${pay.id}" data-order="${o.id}">Approve payment</button><button class="btn btn-light btn-small" data-reject="${pay.id}">Reject proof</button>`:''}</div>`).join('')}
+          ${paid?`<div class="form-grid"><label>Receipt number (optional)<input data-receipt-number="${o.id}" value="${esc(receiptNo)}" placeholder="Enter your receipt reference"></label><div class="actions"><button class="btn btn-light btn-small" data-save-receipt="${o.id}">Save receipt number</button><button class="btn btn-light btn-small" data-invoice="${o.id}">${receiptNo?'Print receipt':'Print order receipt'}</button></div></div>`:`<div class="order-actions"><button class="btn btn-light btn-small" data-invoice="${o.id}">Print order summary</button></div>`}
+          ${paid&&['processing','ready','dispatched'].includes(o.status)?`<div class="order-actions"><label class="inline-label">Fulfilment status<select data-fulfilment="${o.id}"><option value="processing" ${o.status==='processing'?'selected':''}>Processing</option><option value="ready" ${o.status==='ready'?'selected':''}>Ready for collection</option><option value="dispatched" ${o.status==='dispatched'?'selected':''}>Dispatched</option><option value="completed" ${o.status==='completed'?'selected':''}>Completed</option></select></label></div>`:''}
+          ${o.status!=='cancelled'&&o.status!=='completed'?`<div class="order-actions"><button class="btn btn-light btn-small" data-cancel-order="${o.id}">Cancel order</button></div>`:''}
+        </article>`;
+      }).join(''):'<div class="empty">No orders received yet.</div>';
+
+      $$('[data-confirm-availability]').forEach(b=>b.onclick=async()=>{
+        b.disabled=true;
+        const {error}=await sb.from('orders').update({status:'confirmed'}).eq('id',b.dataset.confirmAvailability).eq('shop_id',shop.id).eq('status','pending');
+        if(error)toast(error.message);else toast('Availability confirmed. The customer can now submit payment proof.');
+        loadOrders();
+      });
+      $$('[data-decline-order]').forEach(b=>b.onclick=async()=>{
+        if(!confirm('Decline this order because the item is unavailable?'))return;
+        const {error}=await sb.from('orders').update({status:'cancelled'}).eq('id',b.dataset.declineOrder).eq('shop_id',shop.id).eq('status','pending');
+        if(error)toast(error.message);else toast('Order declined.');
+        loadOrders();
+      });
+      $$('[data-cancel-order]').forEach(b=>b.onclick=async()=>{
+        if(!confirm('Cancel this order?'))return;
+        const {error}=await sb.from('orders').update({status:'cancelled'}).eq('id',b.dataset.cancelOrder).eq('shop_id',shop.id);
+        if(error)toast(error.message);else toast('Order cancelled.');
+        loadOrders();
+      });
+      $$('[data-fulfilment]').forEach(s=>s.onchange=async()=>{
+        const {error}=await sb.from('orders').update({status:s.value}).eq('id',s.dataset.fulfilment).eq('shop_id',shop.id);
+        if(error)toast(error.message);else toast('Order progress updated.');
+        loadOrders();
+      });
+      $$('[data-verify]').forEach(b=>b.onclick=async()=>{
+        const {error}=await sb.from('payments').update({status:'verified',verified_at:new Date().toISOString()}).eq('id',b.dataset.verify).eq('status','pending');
+        if(error){toast(error.message);return;}
+        const {error:orderError}=await sb.from('orders').update({status:'processing'}).eq('id',b.dataset.order).eq('shop_id',shop.id).eq('status','confirmed');
+        if(orderError)toast(`Payment verified, but order status needs attention: ${orderError.message}`);
+        else toast('Payment verified. Order moved to processing.');
+        loadOrders();
+      });
+      $$('[data-reject]').forEach(b=>b.onclick=async()=>{
+        const {error}=await sb.from('payments').update({status:'rejected'}).eq('id',b.dataset.reject).eq('status','pending');
+        if(error)toast(error.message);else toast('Payment proof rejected. The customer can submit a corrected proof.');
+        loadOrders();
+      });
+      $$('[data-proof]').forEach(b=>b.onclick=async()=>{
+        const {data,error}=await sb.storage.from('payment-proofs').createSignedUrl(b.dataset.proof,300);
+        if(error)toast(error.message);else window.open(data.signedUrl,'_blank','noopener');
+      });
+      $$('[data-save-receipt]').forEach(b=>b.onclick=async()=>{
+        const input=$(`[data-receipt-number="${b.dataset.saveReceipt}"]`);
+        const {error}=await sb.from('orders').update({seller_receipt_number:input.value.trim()||null}).eq('id',b.dataset.saveReceipt).eq('shop_id',shop.id);
+        if(error)toast(error.message);else toast('Optional receipt number saved.');
+        loadOrders();
+      });
+      $$('[data-invoice]').forEach(b=>b.onclick=()=>{
+        const o=rows.find(x=>x.id===b.dataset.invoice);
+        const w=window.open('','_blank');
+        if(!w){toast('Please allow pop-ups to print the receipt.');return;}
+        const verified=(o.payments||[]).some(p=>p.status==='verified');
+        w.document.write(`<html><title>Receipt ${esc(o.order_number)}</title><style>body{font:16px Arial;padding:40px;color:#173c2d}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.muted{color:#666}</style><h1>${esc(shop.shop_name)}</h1><h2>${verified?'Payment receipt':'Order summary'} — ${esc(o.order_number)}</h2><p>Customer: ${esc(o.customer_name)}<br>Phone: ${esc(o.customer_phone)}<br>Address: ${esc(o.delivery_address||'')}</p>${o.seller_receipt_number?`<p><b>Receipt number:</b> ${esc(o.seller_receipt_number)}</p>`:''}<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>${(o.order_items||[]).map(i=>`<tr><td>${esc(i.product_name)}</td><td>${i.quantity}</td><td>${money(i.unit_price,shop.currency)}</td><td>${money(i.line_total,shop.currency)}</td></tr>`).join('')}</table><h2>Total: ${money(o.total_amount,shop.currency)}</h2><p>Payment status: ${verified?'Verified':'Not yet verified'}</p><p class="muted">Thank you for shopping with ${esc(shop.shop_name)}.</p><script>window.print()<\\/script></html>`);
+        w.document.close();
+      });
     };
     $('#refresh-orders').onclick=loadOrders;
     const fillShop=()=>{const f=$('#shop-form');for(const k of ['shop_name','whatsapp_number','phone','email','currency','preferred_language','description','delivery_message'])f.elements[k].value=shop[k]??(k==='currency'?'RWF':'');f.elements.free_delivery.checked=!!shop.free_delivery;f.elements.is_published.checked=!!shop.is_published;};
@@ -61,10 +142,52 @@
     $$('.tab').forEach(b=>b.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===b));$$('.tab-panel').forEach(p=>p.classList.toggle('hidden',p.id!==b.dataset.tab));});
   }
 
-  // Customer order access and payment proof
+  // Customer order access, status tracking and payment proof
   if ($('#payment-form')) {
     const params=new URLSearchParams(location.search), orderId=params.get('order'), token=params.get('token');
+    const form=$('#payment-form');
+    const statusBox=$('#customer-order-status');
+    const paymentHeading=$('#payment-heading');
+    const paymentMessage=$('#payment-message');
+    const refreshButton=$('#refresh-customer-order');
     if(!orderId||!token){$('#order-content').innerHTML='<h1>Order link incomplete</h1><p>Please open the full secure order link sent after checkout.</p>';return;}
-    $('#payment-form').addEventListener('submit',async e=>{e.preventDefault();if(!needConfig())return;const f=new FormData(e.currentTarget),file=f.get('proof');if(!file?.size){$('#payment-message').textContent='Please select your payment receipt.';return;}const ext=(file.name.split('.').pop()||'jpg').toLowerCase();const path=`${orderId}/${token}/${crypto.randomUUID()}.${ext}`;const up=await sb.storage.from('payment-proofs').upload(path,file,{upsert:false,contentType:file.type});if(up.error){$('#payment-message').textContent=up.error.message;return;}const {data,error}=await sb.rpc('gurisha_submit_payment_proof',{p_order_id:orderId,p_access_token:token,p_payment_method:f.get('method'),p_amount:Number(f.get('amount')),p_transaction_reference:f.get('reference')||null,p_proof_path:path});$('#payment-message').textContent=error?error.message:'Payment proof submitted. The seller will review it and confirm the payment. Do not make another payment unless the seller asks you to.';if(error)await sb.storage.from('payment-proofs').remove([path]);else e.currentTarget.reset();});
+    const refreshOrder=async()=>{
+      if(!needConfig())return;
+      if(statusBox)statusBox.textContent='Checking your order status…';
+      const {data,error}=await sb.rpc('gurisha_get_order_status',{p_order_id:orderId,p_access_token:token});
+      if(error||!data){
+        if(statusBox)statusBox.textContent=error?.message||'Could not retrieve order status. Please refresh this page.';
+        form.classList.add('hidden');
+        return;
+      }
+      const paymentStatus=data.payment_status||'not_submitted';
+      const labels={pending:'Waiting for seller to confirm item availability',confirmed:'Item availability confirmed — you can now make payment',processing:'Payment verified — your order is being prepared',ready:'Your order is ready for collection',dispatched:'Your order has been dispatched',completed:'Your order is completed',cancelled:'This order was cancelled'};
+      if(statusBox){
+        statusBox.innerHTML=`<b>Order ${esc(data.order_number||'')}</b><p>${esc(labels[data.order_status]||data.order_status||'Status unavailable')}</p><p>Order status: <b>${esc(data.order_status||'')}</b></p><p>Payment status: <b>${paymentStatus==='verified'?'Verified':paymentStatus==='pending'?'Under review':paymentStatus==='rejected'?'Proof rejected — please submit a corrected proof': 'Not yet submitted'}</b></p>${data.seller_receipt_number?`<p>Seller receipt number: <b>${esc(data.seller_receipt_number)}</b></p>`:''}`;
+      }
+      const canPay=data.order_status==='confirmed' && paymentStatus!=='verified';
+      if(canPay){form.classList.remove('hidden');if(paymentHeading)paymentHeading.textContent=paymentStatus==='rejected'?'Resubmit payment proof':'Submit payment proof';}
+      else form.classList.add('hidden');
+      if(data.order_status==='cancelled'&&paymentMessage)paymentMessage.textContent='Please contact the shop if you need assistance with this cancelled order.';
+      if(paymentStatus==='verified'&&paymentMessage)paymentMessage.textContent='Your payment has been verified. The seller is preparing your order.';
+    };
+    refreshButton?.addEventListener('click',refreshOrder);
+    refreshOrder();
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      if(!needConfig())return;
+      const f=new FormData(e.currentTarget),file=f.get('proof');
+      if(!file?.size){paymentMessage.textContent='Please select your payment receipt.';return;}
+      const ext=(file.name.split('.').pop()||'jpg').toLowerCase();
+      const path=`${orderId}/${token}/${crypto.randomUUID()}.${ext}`;
+      const submit=$('button[type=submit]',form);submit.disabled=true;submit.textContent='Submitting…';
+      const up=await sb.storage.from('payment-proofs').upload(path,file,{upsert:false,contentType:file.type});
+      if(up.error){paymentMessage.textContent=up.error.message;submit.disabled=false;submit.textContent='Submit payment proof';return;}
+      const {error}=await sb.rpc('gurisha_submit_payment_proof',{p_order_id:orderId,p_access_token:token,p_payment_method:f.get('method'),p_amount:Number(f.get('amount')),p_transaction_reference:f.get('reference')||null,p_proof_path:path});
+      if(error){await sb.storage.from('payment-proofs').remove([path]);paymentMessage.textContent=error.message;}
+      else{paymentMessage.textContent='Payment proof submitted. The seller will review it. You can refresh this page to see updates.';e.currentTarget.reset();}
+      submit.disabled=false;submit.textContent='Submit payment proof';
+      await refreshOrder();
+    });
   }
 })();
